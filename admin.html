@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Terminal — Captcha Rush</title>
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    body { background: #090d16; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(255,255,255,0.08); }
+  </style>
+</head>
+<body class="min-h-screen p-4 max-w-2xl mx-auto space-y-6 pb-20">
+
+  <!-- ADMIN LOGIN GUARD -->
+  <div id="adminLock" class="fixed inset-0 bg-[#090d16] z-50 flex flex-col items-center justify-center p-6 text-center">
+    <h1 class="text-xl font-black text-white mb-2">🔐 Founder Admin Terminal</h1>
+    <p class="text-xs text-slate-400 mb-5">Sign in with your authorized Admin Google Account</p>
+    <button onclick="adminLogin()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm">
+      Sign In with Google
+    </button>
+  </div>
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between border-b border-slate-800 pb-4">
+    <div>
+      <h1 class="text-lg font-black text-white">⚡ Captcha Rush Admin</h1>
+      <p id="adminEmailLabel" class="text-[11px] text-emerald-400 font-semibold">Verified Founder</p>
+    </div>
+    <button onclick="loadAllOrders()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold">
+      🔄 Refresh
+    </button>
+  </header>
+
+  <!-- 1. FOUNDER UNLIMITED VIP & HIDE FROM LEADERBOARD -->
+  <section class="card rounded-2xl p-4 space-y-3 border-amber-500/40">
+    <div class="flex justify-between items-center">
+      <h2 class="text-sm font-extrabold text-amber-400">👑 Founder Account Control</h2>
+      <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">Hidden from Top 50</span>
+    </div>
+    <p class="text-xs text-slate-300">Grant yourself Lifetime Gold VIP, 9,99,999 Gems, and hide your ID from public leaderboard.</p>
+    <div class="flex gap-2">
+      <input id="targetEmailInput" type="email" placeholder="Enter your Gmail ID..." class="flex-1 py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+      <button onclick="grantFounderUnlimited()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs active:scale-95">
+        Activate Unlimited
+      </button>
+    </div>
+  </section>
+
+  <!-- 2. BATCH UPI PAYOUTS (1-CLICK CSV EXPORT) -->
+  <section class="card rounded-2xl p-4 space-y-3 border-blue-500/40">
+    <div class="flex justify-between items-center">
+      <div>
+        <h2 class="text-sm font-extrabold text-blue-400">🏦 Bulk UPI Payouts</h2>
+        <p class="text-[11px] text-slate-400">Export all pending UPI requests in 1 CSV file</p>
+      </div>
+      <span id="upiPendingCount" class="px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 font-black text-xs">0 Pending</span>
+    </div>
+    <div class="grid grid-cols-2 gap-2.5">
+      <button onclick="exportUpiCsv()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs active:scale-95">
+        📥 Export UPI CSV
+      </button>
+      <button onclick="markAllUpiPaid()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs active:scale-95">
+        ✅ Mark All UPI Paid
+      </button>
+    </div>
+  </section>
+
+  <!-- 3. PENDING WITHDRAWAL QUEUE (VIP PRIORITY TOP) -->
+  <section class="space-y-3">
+    <h2 class="text-sm font-extrabold text-white">⏳ Pending Orders Queue (VIP First)</h2>
+    <div id="ordersContainer" class="space-y-3 text-xs">
+      <p class="text-slate-400 text-center py-6 card rounded-xl">Loading orders...</p>
+    </div>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://gstatic.com";
+    import { getFirestore, collection, query, where, getDocs, doc, updateDoc } from "https://gstatic.com";
+
+    // TODO: Apna Same Firebase Config Yahan Paste Karein
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_https://firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_https://appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // APNA ADMIN GMAIL YAHAN LIKHEIN (Sirf isi Gmail se admin panel khulega)
+    const ADMIN_EMAIL = "YOUR_ADMIN_GMAIL@gmail.com";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let pendingOrders = [];
+
+    window.adminLogin = async () => {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+    };
+
+    onAuthStateChanged(auth, (user) => {
+      if (user && user.email === ADMIN_EMAIL) {
+        document.getElementById("adminLock").classList.add("hidden");
+        document.getElementById("adminEmailLabel").innerText = `Logged in: ${user.email}`;
+        document.getElementById("targetEmailInput").value = user.email;
+        loadAllOrders();
+      } else if (user) {
+        alert("Access Denied! Unauthorized Gmail.");
+      }
+    });
+
+    // 1. Grant Unlimited VIP + Hide from Leaderboard
+    window.grantFounderUnlimited = async () => {
+      const email = document.getElementById("targetEmailInput").value.trim();
+      const q = query(collection(db, "users"), where("email", "==", email));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        alert("User not found! Pehle app.html mein is Gmail se 1 baar login kar lo.");
+        return;
+      }
+      const userDoc = snap.docs[0];
+      await updateDoc(doc(db, "users", userDoc.id), {
+        vipType: "monthly",
+        vipExpiry: Date.now() + 3650 * 24 * 60 * 60 * 1000, // 10 Years Gold VIP
+        gems: 999999,
+        todaySkips: 999,
+        isHiddenFromLeaderboard: true
+      });
+      alert("👑 Founder Unlimited Gold VIP Activated & Hidden from Leaderboard!");
+    };
+
+    // 2. Load All Pending Orders (VIP Sorted on Top)
+    window.loadAllOrders = async () => {
+      const q = query(collection(db, "withdrawals"), where("status", "==", "pending"));
+      const snap = await getDocs(q);
+      pendingOrders = [];
+      snap.forEach((d) => pendingOrders.push({ id: d.id, ...d.data() }));
+
+      // Sort VIP first, then oldest first
+      pendingOrders.sort((a, b) => (b.isVip - a.isVip) || (a.createdAt - b.createdAt));
+
+      const upiCount = pendingOrders.filter((o) => o.method === "upi").length;
+      document.getElementById("upiPendingCount").innerText = `${upiCount} UPI Pending`;
+
+      const container = document.getElementById("ordersContainer");
+      if (pendingOrders.length === 0) {
+        container.innerHTML = `<p class="text-slate-400 text-center py-6 card rounded-xl">🎉 All orders cleared! Zero pending.</p>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      pendingOrders.forEach((o) => {
+        const card = document.createElement("div");
+        card.className = `card rounded-xl p-3.5 space-y-2.5 ${o.isVip ? "border-amber-400/60" : ""}`;
+        card.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="font-extrabold text-white text-sm">${o.name} ${o.isVip ? "👑 VIP (5-Min)" : "⏳ Free"}</span>
+              <span class="block text-[11px] text-slate-400">Bill #${o.billNo} • ${new Date(o.createdAt).toLocaleTimeString()}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-sm">₹${o.amountRs}</span>
+          </div>
+          ${o.method === "play" ? `
+            <div class="flex gap-2">
+              <input id="code_${o.id}" type="text" placeholder="Paste 16-Digit Google Play Code..." class="flex-1 py-2 px-3 rounded-lg bg-slate-950 border border-slate-700 text-white uppercase font-mono" />
+              <button onclick="approveOrder('${o.id}', 'play')" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">Send Code</button>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+              <span class="font-mono text-blue-400 font-bold">${o.upiId}</span>
+              <button onclick="approveOrder('${o.id}', 'upi')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold">Mark Paid ✅</button>
+            </div>
+          `}
+        `;
+        container.appendChild(card);
+      });
+    };
+
+    // 3. Approve Single Order
+    window.approveOrder = async (orderId, method) => {
+      let code = "";
+      if (method === "play") {
+        code = document.getElementById(`code_${orderId}`).value.trim().toUpperCase();
+        if (!code) {
+          alert("Please paste the Google Play Redeem Code first!");
+          return;
+        }
+      }
+      await updateDoc(doc(db, "withdrawals", orderId), {
+        status: "completed",
+        redeemCode: code,
+        approvedAt: Date.now()
+      });
+      alert("✅ Order Approved & Delivered to User Receipt!");
+      loadAllOrders();
+    };
+
+    // 4. Export All Pending UPI Orders to CSV
+    window.exportUpiCsv = () => {
+      const upiList = pendingOrders.filter((o) => o.method === "upi");
+      if (upiList.length === 0) {
+        alert("No pending UPI orders to export!");
+        return;
+      }
+      let csv = "BillNo,Name,UPI_ID,Amount_INR,UserType\n";
+      upiList.forEach((o) => {
+        csv += `${o.billNo},"${o.name}",${o.upiId},${o.amountRs},${o.isVip ? "VIP" : "FREE"}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+      a.href = url;
+      a.download = `UPI_Batch_${new Date().toISOString().split("T")[0]}.csv`;
+      a.click();
+    };
+
+    // 5. Batch Mark All Pending UPI Orders as Paid
+    window.markAllUpiPaid = async () => {
+      const upiList = pendingOrders.filter((o) => o.method === "upi");
+      if (upiList.length === 0) return;
+      if (!confirm(`Confirm you have transferred money for all ${upiList.length} UPI orders?`)) return;
+
+      for (const o of upiList) {
+        await updateDoc(doc(db, "withdrawals", o.id), {
+          status: "completed",
+          approvedAt: Date.now()
+        });
+      }
+      alert("✅ All UPI orders marked as Paid!");
+      loadAllOrders();
+    };
+  </script>
+</body>
+</html>
