@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Captcha Rush — Fast Reflex Typing Game</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0b0f19" />
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    body { background: #0b0f19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
+    .btn-glow { box-shadow: 0 0 25px rgba(59, 130, 246, 0.45); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- TOP BANNER AD SLOT (Monetag / Adsterra Code Yahan Paste Karein) -->
+  <div class="w-full max-w-md mx-auto pt-2 px-3">
+    <div id="top-ad-banner" class="w-full h-14 rounded-xl bg-slate-900/90 border border-dashed border-slate-700 flex items-center justify-center text-xs text-slate-400">
+      <span>Advertisement Banner (320x50)</span>
+    </div>
+  </div>
+
+  <!-- MAIN LANDING CONTENT -->
+  <main class="w-full max-w-md mx-auto px-4 py-6 flex-1 flex flex-col justify-center">
+    
+    <!-- App Hero Header -->
+    <div class="text-center mb-6">
+      <div class="w-20 h-20 mx-auto mb-3 rounded-2xl bg-gradient-to-tr from-blue-600 to-amber-400 p-0.5 shadow-lg">
+        <div class="w-full h-full bg-slate-950 rounded-2xl flex items-center justify-center">
+          <img src="https://flaticon.com" alt="Logo" class="w-12 h-12" />
+        </div>
+      </div>
+      <span class="inline-block px-3 py-1 text-[11px] font-semibold uppercase tracking-wider bg-blue-500/15 text-blue-400 rounded-full border border-blue-500/30 mb-2">
+        Lightweight App • Only 2.1 MB
+      </span>
+      <h1 class="text-3xl font-extrabold tracking-tight text-white">Captcha Rush</h1>
+      <p class="text-slate-400 text-sm mt-1">Test your typing speed, climb the Top 50 Leaderboard & unlock VIP perks!</p>
+    </div>
+
+    <!-- DOWNLOAD / INSTALL APP CTA CARD -->
+    <div class="glass rounded-2xl p-5 mb-6 text-center">
+      <button id="installBtn" onclick="handleInstall()" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-base btn-glow transition active:scale-95 flex items-center justify-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+        <span id="installText">Install App (2.1 MB)</span>
+      </button>
+      <p class="text-[11px] text-slate-400 mt-2.5">
+        ✅ Verified Google Sign-In &nbsp;•&nbsp; ⚡ Fast & Ad-Free VIP Mode
+      </p>
+    </div>
+
+    <!-- HOW TO PLAY (3 STEPS) -->
+    <div class="space-y-3 mb-6">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">How To Play</h2>
+      
+      <div class="glass rounded-xl p-3.5 flex items-center gap-3.5">
+        <div class="w-9 h-9 rounded-lg bg-blue-500/20 text-blue-400 font-bold flex items-center justify-center shrink-0">1</div>
+        <div>
+          <h3 class="text-sm font-semibold text-white">Install & Sign In</h3>
+          <p class="text-xs text-slate-400">Install the lightweight app and login securely with Google.</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-xl p-3.5 flex items-center gap-3.5">
+        <div class="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-400 font-bold flex items-center justify-center shrink-0">2</div>
+        <div>
+          <h3 class="text-sm font-semibold text-white">Solve Reflex Captchas</h3>
+          <p class="text-xs text-slate-400">Type quick alphanumeric puzzles to collect Gems & Rank Points.</p>
+        </div>
+      </div>
+
+      <div class="glass rounded-xl p-3.5 flex items-center gap-3.5">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center shrink-0">3</div>
+        <div>
+          <h3 class="text-sm font-semibold text-white">Upgrade VIP & Compete</h3>
+          <p class="text-xs text-slate-400">Unlock 2x speed, Blue/Gold verified badges & weekly leaderboard rewards.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM BANNER AD SLOT -->
+    <div id="bottom-ad-banner" class="w-full h-16 rounded-xl bg-slate-900/90 border border-dashed border-slate-700 flex items-center justify-center text-xs text-slate-400">
+      <span>Advertisement Banner (320x50)</span>
+    </div>
+
+  </main>
+
+  <!-- FOOTER WITH RAZORPAY COMPLIANCE POLICY LINKS -->
+  <footer class="w-full max-w-md mx-auto px-4 py-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
+    <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-3 font-medium text-slate-300">
+      <button onclick="openPolicy('about')" class="hover:text-blue-400">About Us</button>
+      <button onclick="openPolicy('privacy')" class="hover:text-blue-400">Privacy Policy</button>
+      <button onclick="openPolicy('terms')" class="hover:text-blue-400">Terms & Conditions</button>
+      <button onclick="openPolicy('refund')" class="hover:text-blue-400">Refund Policy</button>
+      <button onclick="openPolicy('contact')" class="hover:text-blue-400">Contact Us</button>
+    </div>
+    <p class="text-[11px] text-slate-500">© 2026 PixelMint Digital Studio. All rights reserved.</p>
+  </footer>
+
+  <!-- POLICY MODAL (For Razorpay Verification) -->
+  <div id="policyModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 max-h-[80vh] flex flex-col">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-3">
+        <h3 id="policyTitle" class="text-base font-bold text-white">Policy</h3>
+        <button onclick="closePolicy()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="policyBody" class="text-xs text-slate-300 space-y-2.5 overflow-y-auto leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Register Service Worker for PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js');
+    }
+
+    // 2. PWA Install Prompt Handler
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installText').innerText = 'Install App Now (2.1 MB)';
+    });
+
+    async function handleInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredPrompt = null;
+        }
+      } else {
+        // Fallback if already installed or iOS/other browser -> open app directly
+        alert('Tip: Tap browser menu (⋮) -> "Add to Home screen" to install, or opening App now!');
+        window.location.href = '/app.html';
+      }
+    }
+
+    // 3. Razorpay Compliance Policy Texts
+    const policies = {
+      about: {
+        title: 'About Us',
+        body: '<p><strong>PixelMint Digital Studio</strong> builds lightweight, skill-based reflex typing and puzzle games for mobile users in India.</p><p><strong>Captcha Rush</strong> is an interactive typing speed challenge where players solve alphanumeric captchas, compete on weekly leaderboards, and unlock optional ad-free VIP memberships.</p>'
+      },
+      privacy: {
+        title: 'Privacy Policy',
+        body: '<p>We value your privacy. When you sign in using Google Authentication, we only collect your basic profile name, email address, and profile photo to sync your game progress, virtual gems, and VIP membership status across devices.</p><p>We do not sell personal user data to third parties. Payments are processed securely via authorized payment gateways (Razorpay).</p>'
+      },
+      terms: {
+        title: 'Terms & Conditions',
+        body: '<p>1. Captcha Rush is a digital entertainment and reflex typing game.</p><p>2. Strict Fair-Play Policy: Use of bots, auto-clickers, emulators, or multiple accounts per device is strictly prohibited and will result in permanent account suspension.</p><p>3. VIP Memberships (Weekly ₹50 / Monthly ₹90) provide ad-free gameplay quotas, bonus gem multipliers, and verified profile badges for the selected validity period.</p>'
+      },
+      refund: {
+        title: 'Refund & Cancellation Policy',
+        body: '<p>All VIP Membership passes (₹50 Weekly and ₹90 Monthly) are digital services activated immediately upon successful payment.</p><p>Once a VIP pass is activated on your account, no refunds or cancellations are applicable. If an amount is deducted due to a technical failure and the VIP pass is not activated within 24 hours, contact support with your transaction ID for a full resolution.</p>'
+      },
+      contact: {
+        title: 'Contact Us',
+        body: '<p>For support, billing queries, or feedback, reach out to our team:</p><p><strong>Studio Name:</strong> PixelMint Digital Studio<br><strong>Email:</strong> support.pixelmint@gmail.com<br><strong>Location:</strong> Ahmedabad, Gujarat, India<br><strong>Support Hours:</strong> Mon–Sat (10:00 AM – 6:00 PM IST)</p>'
+      }
+    };
+
+    function openPolicy(key) {
+      document.getElementById('policyTitle').innerText = policies[key].title;
+      document.getElementById('policyBody').innerHTML = policies[key].body;
+      const modal = document.getElementById('policyModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePolicy() {
+      const modal = document.getElementById('policyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body>
+</html>
