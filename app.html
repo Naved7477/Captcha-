@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Captcha Rush — App</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0b0f19" />
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    body { background: #0b0f19; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; user-select: none; }
+    .glass { background: rgba(30, 41, 59, 0.72); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); }
+    .captcha-canvas { letter-spacing: 6px; font-family: 'Courier New', monospace; background: repeating-linear-gradient(45deg, #0f172a, #0f172a 10px, #1e293b 10px, #1e293b 20px); }
+    /* Zigzag Thermal Receipt Edges */
+    .receipt-paper {
+      background: #f8fafc;
+      color: #0f172a;
+      position: relative;
+      font-family: 'Courier New', Courier, monospace;
+    }
+    .receipt-paper::before, .receipt-paper::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0;
+      height: 10px;
+      background-size: 20px 10px;
+    }
+    .receipt-paper::before {
+      top: -10px;
+      background-image: radial-gradient(circle at 10px 0, transparent 10px, #f8fafc 10.5px);
+    }
+    .receipt-paper::after {
+      bottom: -10px;
+      background-image: radial-gradient(circle at 10px 10px, transparent 10px, #f8fafc 10.5px);
+    }
+    @keyframes shine { 0% { filter: brightness(1); } 50% { filter: brightness(1.3); } 100% { filter: brightness(1); } }
+    .vip-shine { animation: shine 2.2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto relative pb-28">
+
+  <!-- ================= LOGIN OVERLAY ================= -->
+  <div id="loginScreen" class="fixed inset-0 bg-[#0b0f19] z-50 flex flex-col items-center justify-center p-6 text-center">
+    <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-blue-600 to-amber-400 p-0.5 mb-4 shadow-xl">
+      <div class="w-full h-full bg-slate-950 rounded-2xl flex items-center justify-center text-3xl">⚡</div>
+    </div>
+    <h1 class="text-2xl font-extrabold text-white">Captcha Rush</h1>
+    <p class="text-xs text-slate-400 mt-1 mb-6 max-w-xs">Sign in with Google to save your Gems, VIP Pass, and Leaderboard rank permanently.</p>
+    <button onclick="loginWithGoogle()" class="w-full max-w-xs py-3.5 px-5 rounded-xl bg-white text-slate-900 font-bold text-sm flex items-center justify-center gap-3 shadow-lg active:scale-95 transition">
+      <img src="https://google.com" class="w-5 h-5" alt="G" />
+      <span>Continue with Google</span>
+    </button>
+    <p class="text-[10px] text-slate-500 mt-4">1 Device = 1 Account • Fair-Play Protected</p>
+  </div>
+
+  <!-- ================= TOP HEADER (ONLY GEMS ON HOME) ================= -->
+  <header class="sticky top-0 z-30 bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <img id="userAvatar" src="https://flaticon.com" class="w-9 h-9 rounded-full border border-slate-700 object-cover" />
+      <div>
+        <div class="flex items-center gap-1">
+          <span id="userName" class="text-sm font-bold text-white truncate max-w-[125px]">Player</span>
+          <span id="headerVipBadge"></span>
+        </div>
+        <span id="userModeLabel" class="text-[10px] text-slate-400 block">Free Tier • 5 Gems/Captcha</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Gems Pill (No INR converter here as requested) -->
+      <div class="px-3 py-1.5 rounded-full bg-slate-900 border border-amber-500/40 flex items-center gap-1.5 shadow-inner">
+        <span class="text-sm">💎</span>
+        <span id="headerGems" class="text-sm font-extrabold text-amber-400">0</span>
+      </div>
+      <!-- (?) Rules Button -->
+      <button onclick="openRulesModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-extrabold text-sm flex items-center justify-center">
+        ?
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= TAB 1: HOME (CAPTCHA GAME) ================= -->
+  <section id="tab-home" class="p-4 space-y-4 flex-1">
+    
+    <!-- VIP Quota / Ad Counter Status Bar -->
+    <div class="glass rounded-xl p-3 flex items-center justify-between text-xs">
+      <div>
+        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Today's Status</span>
+        <span id="quotaText" class="font-bold text-white">Auto-Ad every 10 Captchas</span>
+      </div>
+      <div class="text-right">
+        <span class="text-slate-400 block text-[10px] uppercase font-semibold">Daily Skips</span>
+        <span id="skipText" class="font-bold text-blue-400">Watch Ad to Skip</span>
+      </div>
+    </div>
+
+    <!-- Main Captcha Card -->
+    <div class="glass rounded-2xl p-5 text-center space-y-4 shadow-xl">
+      <div class="flex justify-between items-center text-[11px] text-slate-400">
+        <span>Solve & Earn <strong id="perCaptchaReward" class="text-amber-400">+5 Gems</strong></span>
+        <span>Solved Today: <strong id="todaySolvedCount" class="text-white">0</strong></span>
+      </div>
+
+      <!-- Captcha Display Box -->
+      <div class="relative py-5 px-4 rounded-xl border-2 border-slate-700 captcha-canvas overflow-hidden">
+        <span id="captchaCode" class="text-3xl font-black text-white tracking-[0.35em] italic select-none">A7K9P</span>
+      </div>
+
+      <!-- Input Box -->
+      <input id="captchaInput" type="text" maxlength="6" autocomplete="off" placeholder="Enter Captcha Here..."
+        class="w-full py-3.5 px-4 rounded-xl bg-slate-950 border border-slate-700 focus:border-blue-500 focus:outline-none text-center text-lg font-bold tracking-widest text-white uppercase" />
+
+      <!-- Submit & Skip Buttons -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button id="skipBtn" onclick="handleSkipCaptcha()" class="col-span-1 py-3 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 active:scale-95 transition">
+          ⏭️ Skip
+        </button>
+        <button id="submitBtn" onclick="submitCaptcha()" class="col-span-2 py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg active:scale-95 transition">
+          Verify & Collect 💎
+        </button>
+      </div>
+      <p id="statusMsg" class="text-xs font-semibold h-4 text-emerald-400"></p>
+    </div>
+
+    <!-- FOMO VIP Promo Banner on Home -->
+    <div id="homeVipNudge" onclick="switchTab('wallet')" class="rounded-xl p-3.5 bg-gradient-to-r from-amber-500/20 via-blue-600/20 to-purple-600/20 border border-amber-500/40 flex items-center justify-between cursor-pointer active:scale-98">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">⚡ 2X Speed + Zero Ads</span>
+        <p class="text-xs font-bold text-white mt-0.5">Unlock 10 Gems/Captcha + 5-Min Express Payout!</p>
+      </div>
+      <span class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0">VIP →</span>
+    </div>
+
+    <!-- Bottom Sticky Banner Ad Slot (Home) -->
+    <div class="w-full h-14 rounded-xl bg-slate-900 border border-dashed border-slate-700 flex items-center justify-center text-[11px] text-slate-400">
+      <span>Banner Ad Slot (320x50)</span>
+    </div>
+  </section>
+
+  <!-- ================= TAB 2: RANKS (TOP 50 LEADERBOARD) ================= -->
+  <section id="tab-ranks" class="p-4 space-y-4 hidden flex-1 pb-24">
+    <div class="text-center">
+      <h2 class="text-lg font-extrabold text-white">🏆 Weekly Top 50 Ranks</h2>
+      <p class="text-[11px] text-amber-400 font-semibold mt-0.5">
+        🔒 Weekly Cash & Gems Prizes are exclusively for Blue & Gold VIP Members!
+      </p>
+    </div>
+
+    <!-- Top 3 Podium -->
+    <div id="podiumContainer" class="grid grid-cols-3 gap-2 pt-2 items-end text-center"></div>
+
+    <!-- Rank 4 to 50 List -->
+    <div id="leaderboardList" class="space-y-2"></div>
+
+    <!-- STICKY BOTTOM "MY POSITION" CARD -->
+    <div class="fixed bottom-16 left-0 right-0 max-w-md mx-auto px-3 z-20">
+      <div class="rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 border border-blue-500/50 p-3 shadow-2xl flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="myRankNumber" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-black text-xs">#--</span>
+          <div>
+            <div class="flex items-center gap-1">
+              <span id="myRankName" class="text-xs font-bold text-white">You</span>
+              <span id="myRankBadge"></span>
+            </div>
+            <span id="myRankStatusHint" class="text-[10px] text-amber-400 font-semibold">Upgrade to VIP to unlock prizes 🔒</span>
+          </div>
+        </div>
+        <div class="text-right">
+          <span id="myRankPoints" class="text-sm font-black text-white block">0 pts</span>
+          <span class="text-[10px] text-slate-400">1 Captcha = 1 Pt</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 3: WALLET, VIP PLANS & ZIGZAG RECEIPTS ================= -->
+  <section id="tab-wallet" class="p-4 space-y-5 hidden flex-1">
+    
+    <!-- Wallet Gems-to-INR Converter Card -->
+    <div class="rounded-2xl p-5 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-slate-700 shadow-xl">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Available Gems</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="walletGems" class="text-3xl font-black text-amber-400">0</span>
+            <span class="text-xs text-slate-400">Gems</span>
+                      </div>
+        </div>
+        <div class="text-right">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Converted INR</span>
+          <span id="walletInr" class="text-2xl font-black text-emerald-400">₹0.00</span>
+        </div>
+      </div>
+      <div class="mt-3 pt-3 border-t border-slate-700/70 flex justify-between text-[11px] text-slate-300">
+        <span>Rate: <strong>1,000 Gems = ₹1.00</strong></span>
+        <span>Min Redeem: <strong id="minWithdrawLabel" class="text-amber-400">₹10 (1st Payout)</strong></span>
+      </div>
+    </div>
+
+    <!-- VIP PLANS WITH DYNAMIC WALLET DISCOUNT -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">⚡ Upgrade VIP Pass</h3>
+        <label class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-bold cursor-pointer">
+          <input id="useWalletDiscount" type="checkbox" checked onchange="updatePlanPrices()" class="accent-emerald-500 rounded" />
+          <span>Use Wallet Discount</span>
+        </label>
+      </div>
+
+      <!-- Weekly VIP Card (₹50) -->
+      <div class="glass rounded-2xl p-4 border border-blue-500/40 relative overflow-hidden">
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-extrabold text-white">Weekly VIP Pass</span>
+              <svg class="w-4 h-4 vip-shine" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#2563eb"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+            </div>
+            <ul class="text-[11px] text-slate-300 mt-1.5 space-y-1">
+              <li>• <strong>10 Gems/Captcha</strong> (2X) • <strong>500 Ad-Free/Day</strong></li>
+              <li>• <strong>Under 5-Min Payout</strong> • 5 Free Skips/Day</li>
+            </ul>
+          </div>
+          <div class="text-right">
+            <span id="weeklyOldPrice" class="text-xs text-slate-400 line-through hidden">₹50</span>
+            <span id="weeklyFinalPrice" class="text-xl font-black text-blue-400 block">₹50</span>
+            <span class="text-[10px] text-slate-400">7 Days</span>
+          </div>
+        </div>
+        <button onclick="buyVipPlan('weekly', 50)" class="mt-3 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition active:scale-95">
+          Activate Weekly Blue VIP →
+        </button>
+      </div>
+
+      <!-- Monthly VIP Card (₹90) -->
+      <div class="rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 via-slate-900 to-amber-600/10 border-2 border-amber-400/70 relative overflow-hidden">
+        <span class="absolute top-0 right-0 bg-amber-400 text-slate-950 text-[9px] font-black uppercase px-2.5 py-0.5 rounded-bl-lg">Best Value • Save ₹110</span>
+        <div class="flex justify-between items-start mt-1">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-extrabold text-white">Monthly Gold VIP</span>
+              <svg class="w-4 h-4 vip-shine" viewBox="0 0 24 24" fill="none"><path d="M3 17l2-9 5 4 2-6 2 6 5-4 2 9H3z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/><rect x="3" y="18.5" width="18" height="2" rx="1" fill="#eab308"/></svg>
+            </div>
+            <ul class="text-[11px] text-slate-200 mt-1.5 space-y-1">
+              <li>• <strong>10 Gems/Captcha</strong> (30 Days) • <strong>15,000 Ad-Free</strong></li>
+              <li>• <strong>5-Min Express Payout</strong> • Gold Crown Badge</li>
+            </ul>
+          </div>
+          <div class="text-right">
+            <span id="monthlyOldPrice" class="text-xs text-slate-400 line-through hidden">₹90</span>
+            <span id="monthlyFinalPrice" class="text-xl font-black text-amber-400 block">₹90</span>
+            <span class="text-[10px] text-slate-400">30 Days</span>
+          </div>
+        </div>
+        <button onclick="buyVipPlan('monthly', 90)" class="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-xs transition active:scale-95">
+          Activate Monthly Gold VIP →
+        </button>
+      </div>
+    </div>
+
+    <!-- WITHDRAW / REDEEM SECTION (UPI + GOOGLE PLAY) -->
+    <div class="glass rounded-2xl p-4 space-y-3">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-extrabold text-white">💸 Withdraw / Redeem</h3>
+        <span id="payoutSpeedBadge" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">Free: 24–48 Hrs</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="methodPlayBtn" onclick="selectWithdrawMethod('play')" class="py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white">
+          🎮 Google Play Code
+        </button>
+        <button id="methodUpiBtn" onclick="selectWithdrawMethod('upi')" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300">
+          🏦 UPI Transfer
+        </button>
+      </div>
+
+      <div id="upiInputWrap" class="hidden">
+        <input id="upiIdInput" type="text" placeholder="Enter your UPI ID (e.g. name@ybl)" class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-blue-500 focus:outline-none" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="placeWithdrawOrder(10)" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs active:scale-95">
+          Redeem ₹10 (1st Only)
+        </button>
+        <button onclick="placeWithdrawOrder(30)" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs active:scale-95">
+          Redeem ₹30
+        </button>
+      </div>
+    </div>
+
+    <!-- TRANSACTION HISTORY (TAP TO OPEN ZIGZAG RECEIPT) -->
+    <div class="space-y-2.5">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">🧾 Transaction History (Tap for Receipt)</h3>
+      <div id="txList" class="space-y-2 text-xs text-slate-400">
+        <p class="text-center py-4 glass rounded-xl">No transactions yet.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB 4: PROFILE & REFERRALS ================= -->
+  <section id="tab-profile" class="p-4 space-y-4 hidden flex-1">
+    <div class="glass rounded-2xl p-5 text-center">
+      <img id="profAvatar" src="https://flaticon.com" class="w-16 h-16 rounded-full mx-auto border-2 border-blue-500 mb-2" />
+      <div class="flex items-center justify-center gap-1.5">
+        <h2 id="profName" class="text-base font-extrabold text-white">Player</h2>
+        <span id="profBadge"></span>
+      </div>
+      <p id="profEmail" class="text-xs text-slate-400">player@gmail.com</p>
+      <span id="profVipExpiry" class="inline-block mt-2 px-3 py-1 rounded-full bg-slate-800 text-[11px] font-semibold text-slate-300">Free Member</span>
+    </div>
+
+    <!-- Refer & Earn ₹3 Card (50 Captcha Lock) -->
+    <div class="glass rounded-2xl p-4 space-y-3 border border-emerald-500/30">
+      <div class="flex justify-between items-center">
+        <h3 class="text-sm font-extrabold text-white">🎁 Refer & Earn ₹3 / Friend</h3>
+        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">3,000 Gems</span>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Share your link! When your friend joins and solves <strong>50 Captchas</strong>, <strong>₹3 (3,000 Gems)</strong> automatically unlocks in your wallet.
+      </p>
+      <div class="flex gap-2">
+        <input id="refLinkBox" type="text" readonly class="flex-1 py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-[11px] text-slate-300" />
+        <button onclick="copyRefLink()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs active:scale-95">Copy</button>
+      </div>
+    </div>
+
+    <button onclick="logoutUser()" class="w-full py-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-400 font-bold text-xs">
+      Sign Out
+    </button>
+  </section>
+
+  <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+  <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-950/95 backdrop-blur-md border-t border-slate-800 grid grid-cols-4 py-2.5 z-30">
+    <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center text-blue-400 font-bold text-[11px]">
+      <span class="text-lg">🏠</span><span>Home</span>
+    </button>
+    <button onclick="switchTab('ranks')" id="nav-ranks" class="flex flex-col items-center text-slate-400 font-semibold text-[11px]">
+      <span class="text-lg">🏆</span><span>Ranks</span>
+    </button>
+    <button onclick="switchTab('wallet')" id="nav-wallet" class="flex flex-col items-center text-slate-400 font-semibold text-[11px]">
+      <span class="text-lg">💳</span><span>Wallet</span>
+    </button>
+    <button onclick="switchTab('profile')" id="nav-profile" class="flex flex-col items-center text-slate-400 font-semibold text-[11px]">
+      <span class="text-lg">👤</span><span>Profile</span>
+    </button>
+  </nav>
+
+  <!-- ================= ZIGZAG THERMAL RECEIPT MODAL ================= -->
+  <div id="receiptModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-5 z-50">
+    <div class="w-full max-w-xs">
+      <div class="receipt-paper p-5 shadow-2xl">
+        <div class="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
+          <h3 class="font-black text-sm tracking-wider">CAPTCHA RUSH STORE</h3>
+          <p class="text-[10px] text-slate-600">VERIFIED REWARD TERMINAL • INDIA</p>
+        </div>
+                <div class="text-[11px] space-y-1 border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="flex justify-between"><span>BILL NO:</span><strong id="recBillNo">#CR84920</strong></div>
+          <div class="flex justify-between"><span>DATE:</span><span id="recDate">23-12-2026</span></div>
+          <div class="flex justify-between"><span>STATUS:</span><strong id="recStatus">PENDING</strong></div>
+        </div>
+
+        <div class="text-xs space-y-1.5 border-b border-dashed border-slate-400 pb-3 mb-3">
+          <div class="flex justify-between font-bold"><span>ITEM DESCRIPTION</span><span>AMOUNT</span></div>
+          <div class="flex justify-between"><span id="recItem">1x Google Play ₹10</span><span id="recAmount">₹10.00</span></div>
+          <div id="recUpiRow" class="flex justify-between text-[11px] hidden"><span>UPI ID:</span><strong id="recUpiVal">-</strong></div>
+        </div>
+
+        <!-- Redeem Code Box (Strictly BLANK when pending) -->
+        <div id="recCodeSection" class="mb-4">
+          <span class="text-[10px] font-bold uppercase text-slate-500 block mb-1">16-DIGIT REDEEM CODE</span>
+          <div id="recCodeBox" class="min-h-[42px] rounded-lg border-2 border-dashed border-slate-400 bg-white px-3 py-2 flex items-center justify-between">
+            <!-- Empty until admin approves -->
+          </div>
+        </div>
+
+        <!-- Verified Stamp & Shaikh Blue Pen Signature -->
+        <div class="flex items-end justify-between pt-2">
+          <div class="text-[9px] font-bold text-slate-600 leading-tight">
+            VERIFIED DIGITAL<br/>RECEIPT ✔
+          </div>
+          <div class="text-right">
+            <svg class="w-24 h-8 ml-auto" viewBox="0 0 140 45" fill="none">
+              <path d="M12 32 C22 10, 35 10, 28 32 C24 42, 42 22, 52 28 C58 32, 65 14, 72 28 C78 36, 88 20, 96 28 C105 34, 118 18, 130 26" stroke="#1d4ed8" stroke-width="2.3" stroke-linecap="round"/>
+              <path d="M18 37 Q75 34 128 38" stroke="#1d4ed8" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span class="text-[9px] font-bold text-slate-600 block">Auth. Signatory</span>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="closeReceiptModal()" class="mt-5 w-full py-2.5 rounded-xl bg-slate-800 text-white font-bold text-xs">
+        Close Receipt
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= (?) GAME & VIP RULES MODAL ================= -->
+  <div id="rulesModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 max-h-[82vh] flex flex-col">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-3">
+        <h3 class="text-base font-extrabold text-white">📜 Official Game & VIP Rules</h3>
+        <button onclick="closeRulesModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="text-xs text-slate-300 space-y-3 overflow-y-auto leading-relaxed pr-1">
+        <p>1. Normal users earn 5 Gems/captcha with an ad break every 10 captchas. <strong class="text-white font-black">VIP Members earn 2X SPEED (10 Gems/captcha) and get their first 500 Captchas 100% AD-FREE daily!</strong> (After 500, ads resume and unlimited play continues).</p>
+        <p>2. Normal users must watch a video ad to skip a captcha. <strong class="text-white font-black">VIP Members get 5 INSTANT FREE SKIPS every day with zero ads!</strong></p>
+        <p><strong class="text-white font-black">3. Weekly Top 50 Leaderboard Prizes are strictly reserved for Active VIP Members (Blue & Gold Tick).</strong> Free users appear on the list, but prizes stay LOCKED 🔒 without an active VIP Pass.</p>
+        <p><strong class="text-white font-black">4. First Withdrawal is only ₹10 (10,000 Gems), and ₹30 thereafter. VIP withdrawals are processed UNDER 5 MINUTES, while Free users take 24–48 Hours.</strong></p>
+        <p><strong class="text-white font-black">5. In your Transaction Receipt, the Redeem Code box remains completely blank until your order is verified and approved.</strong></p>
+        <p><strong class="text-white font-black">6. Referral Bonus of ₹3 (3,000 Gems) unlocks only after your invited friend completes 50 Captchas. 1 Device = 1 Account strict anti-cheat policy applies.</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= FIREBASE & APP LOGIC ================= -->
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://gstatic.com";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, addDoc, query, where, orderBy, limit, getDocs } from "https://gstatic.com";
+
+    // TODO: Apna Firebase Config Yahan Paste Karein
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_https://firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_https://appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const BLUE_TICK_SVG = `<svg class="w-4 h-4 inline vip-shine" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="url(#bG)"/><path d="M8 12.5l2.5 2.5L16 9.5" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><defs><linearGradient id="bG" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs></svg>`;
+    const GOLD_CROWN_SVG = `<svg class="w-4 h-4 inline vip-shine" viewBox="0 0 24 24" fill="none"><path d="M3 17l2-9 5 4 2-6 2 6 5-4 2 9H3z" fill="url(#gG)" stroke="#fef08a" stroke-width="1.2"/><rect x="3" y="18.5" width="18" height="2" rx="1" fill="#eab308"/><defs><linearGradient id="gG" x1="3" y1="6" x2="21" y2="19"><stop stop-color="#fde047"/><stop offset="0.5" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs></svg>`;
+
+    let currentUser = null;
+    let userData = null;
+    let currentCaptcha = "";
+    let lastSubmitTime = 0;
+    let selectedMethod = "play";
+
+    function generateCaptcha() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let res = "";
+      for (let i = 0; i < 5; i++) res += chars.charAt(Math.floor(Math.random() * chars.length));
+      currentCaptcha = res;
+      document.getElementById("captchaCode").innerText = res;
+      document.getElementById("captchaInput").value = "";
+    }
+
+    window.loginWithGoogle = async () => {
+      const provider = new GoogleAuthProvider();
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        alert("Login failed: " + err.message);
+      }
+    };
+
+    window.logoutUser = () => signOut(auth);
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById("loginScreen").classList.add("hidden");
+        await loadOrCreateUser(user);
+        generateCaptcha();
+        loadLeaderboard();
+        loadTransactions();
+      } else {
+        document.getElementById("loginScreen").classList.remove("hidden");
+      }
+    });
+
+    async function loadOrCreateUser(user) {
+      const today = new Date().toISOString().split("T")[0];
+      const ref = doc(db, "users", user.uid);
+      const snap = await getDoc(ref);
+
+      if (!snap.exists()) {
+        const urlParams = new URLSearchParams(window.location.search);
+        const refBy = urlParams.get("ref") || null;
+        userData = {
+          uid: user.uid,
+          name: user.displayName || "Gamer",
+          email: user.email,
+          photo: user.photoURL || "",
+          gems: 0,
+          points: 0,
+          totalCaptchas: 0,
+          todayCaptchas: 0,
+          todaySkips: 5,
+          lastActiveDate: today,
+          vipType: "none",
+          vipExpiry: 0,
+          hasWithdrawnBefore: false,
+          referredBy: refBy,
+          referralRewarded: false,
+          isHiddenFromLeaderboard: false
+        };
+        await setDoc(ref, userData);
+      } else {
+        userData = snap.data();
+        if (userData.lastActiveDate !== today) {
+          userData.todayCaptchas = 0;
+          userData.todaySkips = 5;
+          userData.lastActiveDate = today;
+          await updateDoc(ref, { todayCaptchas: 0, todaySkips: 5, lastActiveDate: today });
+        }
+        if (userData.vipType !== "none" && Date.now() > userData.vipExpiry) {
+          userData.vipType = "none";
+          await updateDoc(ref, { vipType: "none" });
+        }
+      }
+      refreshUI();
+    }
+
+    function isVip() {
+      return userData && userData.vipType !== "none" && Date.now() < userData.vipExpiry;
+    }
+
+    function refreshUI() {
+      const vip = isVip();
+      const badge = userData.vipType === "monthly" ? GOLD_CROWN_SVG : (userData.vipType === "weekly" ? BLUE_TICK_SVG : "");
+
+      document.getElementById("userAvatar").src = userData.photo;
+      document.getElementById("userName").innerText = userData.name;
+      document.getElementById("headerVipBadge").innerHTML = badge;
+      document.getElementById("headerGems").innerText = userData.gems.toLocaleString();
+      document.getElementById("todaySolvedCount").innerText = userData.todayCaptchas;
+
+      if (vip) {
+        document.getElementById("userModeLabel").innerText = "VIP Active • 10 Gems/Captcha";
+        document.getElementById("perCaptchaReward").innerText = "+10 Gems";
+        const leftAdFree = Math.max(0, 500 - userData.todayCaptchas);
+                document.getElementById("quotaText").innerText = leftAdFree > 0 ? `${leftAdFree}/500 Ad-Free Left` : "500 Done • Ad Mode Active";
+        document.getElementById("skipText").innerText = `${userData.todaySkips}/5 Free Skips`;
+        document.getElementById("payoutSpeedBadge").innerText = "⚡ VIP: Under 5 Mins";
+        document.getElementById("payoutSpeedBadge").className = "text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold";
+        document.getElementById("homeVipNudge").classList.add("hidden");
+      } else {
+        document.getElementById("userModeLabel").innerText = "Free Tier • 5 Gems/Captcha";
+        document.getElementById("perCaptchaReward").innerText = "+5 Gems";
+        document.getElementById("quotaText").innerText = "Auto-Ad every 10 Captchas";
+        document.getElementById("skipText").innerText = "Watch Ad to Skip";
+        document.getElementById("payoutSpeedBadge").innerText = "Free: 24–48 Hrs";
+      }
+
+      const inrVal = (userData.gems / 1000).toFixed(2);
+      document.getElementById("walletGems").innerText = userData.gems.toLocaleString();
+      document.getElementById("walletInr").innerText = `₹${inrVal}`;
+      document.getElementById("minWithdrawLabel").innerText = userData.hasWithdrawnBefore ? "₹30 (30,000 Gems)" : "₹10 (1st Payout)";
+
+      document.getElementById("profAvatar").src = userData.photo;
+      document.getElementById("profName").innerText = userData.name;
+      document.getElementById("profBadge").innerHTML = badge;
+      document.getElementById("profEmail").innerText = userData.email;
+      document.getElementById("refLinkBox").value = `${window.location.origin}/?ref=${userData.uid}`;
+      if (vip) {
+        const daysLeft = Math.ceil((userData.vipExpiry - Date.now()) / (1000 * 60 * 60 * 24));
+        document.getElementById("profVipExpiry").innerText = `${userData.vipType.toUpperCase()} VIP • ${daysLeft} Days Left`;
+      }
+
+      updatePlanPrices();
+    }
+
+    function triggerAutoAd() {
+      console.log("Triggering Auto Interstitial Ad...");
+      // Monetag / Adsterra popup call yahan lagayein
+    }
+
+    window.submitCaptcha = async () => {
+      const now = Date.now();
+      if (now - lastSubmitTime < 2200) {
+        showStatus("⏳ Wait 2 seconds between captchas!", "text-amber-400");
+        return;
+      }
+
+      const entered = document.getElementById("captchaInput").value.trim().toUpperCase();
+      if (entered !== currentCaptcha) {
+        showStatus("❌ Wrong captcha! Try again.", "text-red-400");
+        generateCaptcha();
+        return;
+      }
+
+      lastSubmitTime = now;
+      const vip = isVip();
+      const rewardGems = vip ? 10 : 5;
+
+      userData.gems += rewardGems;
+      userData.points += 1;
+      userData.totalCaptchas += 1;
+      userData.todayCaptchas += 1;
+
+      if (!vip && userData.todayCaptchas % 10 === 0) {
+        triggerAutoAd();
+      } else if (vip && userData.todayCaptchas > 500 && userData.todayCaptchas % 10 === 0) {
+        triggerAutoAd();
+      }
+
+      const ref = doc(db, "users", currentUser.uid);
+      await updateDoc(ref, {
+        gems: increment(rewardGems),
+        points: increment(1),
+        totalCaptchas: increment(1),
+        todayCaptchas: increment(1)
+      });
+
+      if (userData.referredBy && !userData.referralRewarded && userData.totalCaptchas >= 50) {
+        userData.referralRewarded = true;
+        await updateDoc(ref, { referralRewarded: true });
+        const referrerRef = doc(db, "users", userData.referredBy);
+        await updateDoc(referrerRef, { gems: increment(3000) });
+      }
+
+      showStatus(`✅ +${rewardGems} Gems & +1 Rank Point!`, "text-emerald-400");
+      refreshUI();
+      generateCaptcha();
+    };
+
+    window.handleSkipCaptcha = async () => {
+      if (isVip()) {
+        if (userData.todaySkips > 0) {
+          userData.todaySkips -= 1;
+          await updateDoc(doc(db, "users", currentUser.uid), { todaySkips: increment(-1) });
+          showStatus(`⏭️ Free VIP Skip used (${userData.todaySkips} left)`, "text-blue-400");
+          refreshUI();
+          generateCaptcha();
+        } else {
+          triggerAutoAd();
+          generateCaptcha();
+          showStatus("🎬 Daily 5 skips used — skipped via Ad!", "text-amber-400");
+        }
+      } else {
+        triggerAutoAd();
+        generateCaptcha();
+        showStatus("🎬 Skipped via Ad! Get VIP for 5 Free Skips.", "text-blue-400");
+      }
+    };
+
+    function showStatus(msg, colorClass) {
+      const el = document.getElementById("statusMsg");
+      el.className = `text-xs font-semibold h-4 ${colorClass}`;
+      el.innerText = msg;
+    }
+
+    window.updatePlanPrices = () => {
+      const useDisc = document.getElementById("useWalletDiscount").checked;
+      const walletRs = Math.floor(userData.gems / 1000);
+
+      const wDisc = useDisc ? Math.min(50, walletRs) : 0;
+      const wPay = 50 - wDisc;
+      document.getElementById("weeklyFinalPrice").innerText = wPay === 0 ? "FREE (Wallet)" : `₹${wPay}`;
+      document.getElementById("weeklyOldPrice").classList.toggle("hidden", wDisc === 0);
+
+      const mDisc = useDisc ? Math.min(90, walletRs) : 0;
+      const mPay = 90 - mDisc;
+      document.getElementById("monthlyFinalPrice").innerText = mPay === 0 ? "FREE (Wallet)" : `₹${mPay}`;
+      document.getElementById("monthlyOldPrice").classList.toggle("hidden", mDisc === 0);
+    };
+
+    window.buyVipPlan = async (type, basePrice) => {
+      const useDisc = document.getElementById("useWalletDiscount").checked;
+      const walletRs = Math.floor(userData.gems / 1000);
+      const discountRs = useDisc ? Math.min(basePrice, walletRs) : 0;
+      const payableRs = basePrice - discountRs;
+      const gemsToDeduct = discountRs * 1000;
+
+      if (payableRs === 0) {
+        const days = type === "monthly" ? 30 : 7;
+        const expiry = Date.now() + days * 24 * 60 * 60 * 1000;
+        userData.gems -= gemsToDeduct;
+        userData.vipType = type;
+        userData.vipExpiry = expiry;
+
+        await updateDoc(doc(db, "users", currentUser.uid), {
+          gems: increment(-gemsToDeduct),
+          vipType: type,
+          vipExpiry: expiry
+        });
+        alert(`🎉 ${type.toUpperCase()} VIP Activated using Wallet Balance!`);
+        refreshUI();
+      } else {
+        alert(`Opening Razorpay Checkout for ₹${payableRs} (Wallet Discount: -₹${discountRs})...`);
+      }
+    };
+
+    window.selectWithdrawMethod = (m) => {
+      selectedMethod = m;
+      document.getElementById("upiInputWrap").classList.toggle("hidden", m !== "upi");
+      document.getElementById("methodPlayBtn").className = m === "play"
+        ? "py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white"
+        : "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300";
+      document.getElementById("methodUpiBtn").className = m === "upi"
+        ? "py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white"
+        : "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300";
+    };
+
+    window.placeWithdrawOrder = async (amountRs) => {
+      if (amountRs === 10 && userData.hasWithdrawnBefore) {
+        alert("₹10 is only for your 1st withdrawal! Please select ₹30.");
+        return;
+      }
+      const reqGems = amountRs * 1000;
+      if (userData.gems < reqGems) {
+        alert(`Insufficient Gems! You need ${reqGems.toLocaleString()} Gems.`);
+        return;
+      }
+      let upiId = "";
+      if (selectedMethod === "upi") {
+        upiId = document.getElementById("upiIdInput").value.trim();
+        if (!upiId.includes("@")) {
+          alert("Please enter a valid UPI ID (e.g. name@ybl)");
+          return;
+        }
+      }
+
+      const billNo = "CR" + Math.floor(100000 + Math.random() * 900000);
+      const vip = isVip();
+
+      userData.gems -= reqGems;
+      userData.hasWithdrawnBefore = true;
+
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        gems: increment(-reqGems),
+        hasWithdrawnBefore: true
+      });
+
+      await addDoc(collection(db, "withdrawals"), {
+        uid: currentUser.uid,
+        name: userData.name,
+        billNo,
+        method: selectedMethod,
+        upiId,
+        amountRs,
+        isVip: vip,
+        status: "pending",
+        redeemCode: "",
+        createdAt: Date.now()
+      });
+
+      sendWhatsAppAlert(userData.name, amountRs, selectedMethod, upiId, vip);
+      alert(`✅ Order #${billNo} Placed! ${vip ? "VIP Express: Under 5 Mins" : "Processing: 24–48 Hrs"}`);
+      refreshUI();
+      loadTransactions();
+    };
+
+    function sendWhatsAppAlert(name, amt, method, upi, vip) {
+      const phone = "91XXXXXXXXXX";
+      const apiKey = "YOUR_CALLMEBOT_KEY";
+      const text = encodeURIComponent(`🚨 New Order!\nUser: ${name} (${vip ? "VIP ⚡" : "Free"})\nAmount: ₹${amt}\nType: ${method.toUpperCase()} ${upi}`);
+      fetch(`https://callmebot.com{phone}&text=${text}&apikey=${apiKey}`).catch(() => {});
+    }
+
+    async function loadTransactions() {
+      const q = query(collection(db, "withdrawals"), where("uid", "==", currentUser.uid));
+      const snap = await getDocs(q);
+      const container = document.getElementById("txList");
+      if (snap.empty) return;
+
+      container.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const tx = docSnap.data();
+        const isDone = tx.status === "completed";
+        const card = document.createElement("div");
+        card.className = "glass rounded-xl p-3 flex items-center justify-between cursor-pointer active:scale-98";
+        card.innerHTML = `
+          <div>
+            <span class="font-bold text-white block">${tx.method === "play" ? "Google Play ₹" + tx.amountRs : "UPI Transfer ₹" + tx.amountRs}</span>
+            <span class="text-[10px] text-slate-400">Bill #${tx.billNo}</span>
+          </div>
+                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${isDone ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-400"}">
+            ${isDone ? "Completed ✅" : "Pending ⏳"}
+          </span>
+        `;
+        card.onclick = () => openReceipt(tx);
+        container.appendChild(card);
+      });
+    }
+
+    window.openReceipt = (tx) => {
+      document.getElementById("recBillNo").innerText = `#${tx.billNo}`;
+      document.getElementById("recDate").innerText = new Date(tx.createdAt).toLocaleDateString("en-GB");
+      document.getElementById("recStatus").innerText = tx.status.toUpperCase();
+      document.getElementById("recItem").innerText = tx.method === "play" ? `1x Google Play ₹${tx.amountRs}` : `1x UPI Payout`;
+      document.getElementById("recAmount").innerText = `₹${tx.amountRs}.00`;
+
+      if (tx.method === "upi") {
+        document.getElementById("recCodeSection").classList.add("hidden");
+        document.getElementById("recUpiRow").classList.remove("hidden");
+        document.getElementById("recUpiVal").innerText = tx.upiId;
+      } else {
+        document.getElementById("recUpiRow").classList.add("hidden");
+        document.getElementById("recCodeSection").classList.remove("hidden");
+        const codeBox = document.getElementById("recCodeBox");
+        if (tx.status === "completed" && tx.redeemCode) {
+          codeBox.innerHTML = `
+            <span class="font-black text-xs tracking-wider text-slate-900">${tx.redeemCode}</span>
+            <button onclick="navigator.clipboard.writeText('${tx.redeemCode}'); alert('Code Copied!')" class="px-2 py-0.5 bg-slate-900 text-white text-[10px] rounded font-bold">Copy</button>
+          `;
+        } else {
+          codeBox.innerHTML = ``;
+        }
+      }
+
+      document.getElementById("receiptModal").classList.remove("hidden");
+      document.getElementById("receiptModal").classList.add("flex");
+    };
+
+    window.closeReceiptModal = () => {
+      document.getElementById("receiptModal").classList.add("hidden");
+      document.getElementById("receiptModal").classList.remove("flex");
+    };
+
+    async function loadLeaderboard() {
+      const q = query(collection(db, "users"), orderBy("points", "desc"), limit(50));
+      const snap = await getDocs(q);
+      const listEl = document.getElementById("leaderboardList");
+      const podiumEl = document.getElementById("podiumContainer");
+      listEl.innerHTML = "";
+      podiumEl.innerHTML = "";
+
+      let rank = 0;
+      snap.forEach((docSnap) => {
+        const u = docSnap.data();
+        if (u.isHiddenFromLeaderboard) return;
+        rank++;
+
+        const badge = u.vipType === "monthly" ? GOLD_CROWN_SVG : (u.vipType === "weekly" ? BLUE_TICK_SVG : "");
+        const hasVip = u.vipType !== "none";
+
+        if (u.uid === currentUser.uid) {
+          document.getElementById("myRankNumber").innerText = `#${rank}`;
+          document.getElementById("myRankName").innerText = u.name;
+          document.getElementById("myRankBadge").innerHTML = badge;
+          document.getElementById("myRankPoints").innerText = `${u.points} pts`;
+          if (hasVip) {
+            document.getElementById("myRankStatusHint").innerText = "VIP Active • Eligible for Weekly Prizes ✅";
+          }
+        }
+
+        if (rank <= 3) {
+          const colors = ["border-amber-400 bg-amber-500/10", "border-slate-300 bg-slate-400/10", "border-orange-500 bg-orange-500/10"];
+          podiumEl.innerHTML += `
+            <div class="rounded-xl p-2.5 border ${colors[rank - 1]}">
+              <span class="text-xs font-black block">#${rank}</span>
+              <img src="${u.photo}" class="w-10 h-10 rounded-full mx-auto my-1 border border-slate-600" />
+              <div class="text-[11px] font-bold text-white truncate">${u.name} ${badge}</div>
+              <span class="text-[10px] text-amber-400 font-bold">${u.points} pts</span>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML += `
+            <div class="glass rounded-xl p-2.5 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 text-center font-bold text-slate-400">#${rank}</span>
+                <img src="${u.photo}" class="w-7 h-7 rounded-full" />
+                <span class="font-bold text-white truncate max-w-[130px]">${u.name} ${badge}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-300">${u.points} pts</span>
+                ${!hasVip && rank <= 10 ? '<span title="VIP Only Prize">🔒</span>' : ''}
+              </div>
+            </div>
+          `;
+        }
+      });
+    }
+
+    window.switchTab = (tab) => {
+      ["home", "ranks", "wallet", "profile"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`nav-${t}`).className = t === tab
+          ? "flex flex-col items-center text-blue-400 font-bold text-[11px]"
+          : "flex flex-col items-center text-slate-400 font-semibold text-[11px]";
+      });
+      if (tab === "ranks") loadLeaderboard();
+      if (tab === "wallet") loadTransactions();
+    };
+
+    window.openRulesModal = () => {
+      document.getElementById("rulesModal").classList.remove("hidden");
+      document.getElementById("rulesModal").classList.add("flex");
+    };
+    window.closeRulesModal = () => {
+      document.getElementById("rulesModal").classList.add("hidden");
+      document.getElementById("rulesModal").classList.remove("flex");
+    };
+    window.copyRefLink = () => {
+      const box = document.getElementById("refLinkBox");
+      box.select();
+      navigator.clipboard.writeText(box.value);
+      alert("Referral Link Copied!");
+    };
+  </script>
+</body>
+</html>
+
+
+        
