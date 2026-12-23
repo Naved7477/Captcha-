@@ -1,5 +1,6 @@
 {
-  "name": "Captcha Rush - Reflex Typing Game",
+  "id": "com.captcharush.app",
+  "name": "Captcha Rush",
   "short_name": "CaptchaRush",
   "description": "Fast-paced reflex typing puzzle game with daily leaderboards and VIP pass.",
   "start_url": "/app.html",
@@ -10,13 +11,7 @@
   "theme_color": "#0b0f19",
   "icons": [
     {
-      "src": "https://flaticon.com",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "https://flaticon.com",
+      "src": "/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
