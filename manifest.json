@@ -11,10 +11,16 @@
   "theme_color": "#0b0f19",
   "icons": [
     {
-      "src": "/icon.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%230b0f19'/%3E%3Cpath fill='%23fbbf24' d='M290 64L128 288h118l-24 160 162-224H266z'/%3E%3C/svg%3E",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230b0f19'/%3E%3Cpath fill='%23fbbf24' d='M108 24L48 108h44l-9 60 61-84h-44z'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
