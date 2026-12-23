@@ -354,13 +354,33 @@
       </div>
 
       <div class="grid grid-cols-2 gap-2">
-        <button id="methodPlayBtn" onclick="selectWithdrawMethod('play')" class="py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white">
-          🎮 Google Play Code
+        <button id="methodPlayBtn" onclick="selectWithdrawMethod('play')" class="py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white flex items-center justify-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/>
+            <path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/>
+            <path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/>
+            <path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/>
+          </svg>
+          <span>Google Play Code</span>
         </button>
         <button id="methodUpiBtn" onclick="selectWithdrawMethod('upi')" class="py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300">
           🏦 UPI Transfer
         </button>
       </div>
+
+      <!-- Google Play Code Delivery Info Box -->
+      <div id="playInfoWrap" class="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-[11px] text-blue-300 leading-relaxed flex items-start gap-2">
+        <svg class="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/>
+          <path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/>
+          <path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/>
+          <path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/>
+        </svg>
+        <div>
+          <strong>Where will I get my code?</strong><br/>
+          Your 16-digit Google Play Redeem Code will appear directly in your <strong>Transaction History</strong> & <strong>Bill Receipt</strong> below after verification.
+        </div>
+        
 
       <div id="upiInputWrap" class="hidden">
         <input id="upiIdInput" type="text" placeholder="Enter your UPI ID (e.g. name@ybl)" class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-blue-500 focus:outline-none" />
@@ -782,16 +802,18 @@
       }
     };
 
-    window.selectWithdrawMethod = (m) => {
+        window.selectWithdrawMethod = (m) => {
       selectedMethod = m;
+      document.getElementById("playInfoWrap").classList.toggle("hidden", m !== "play");
       document.getElementById("upiInputWrap").classList.toggle("hidden", m !== "upi");
       document.getElementById("methodPlayBtn").className = m === "play"
-        ? "py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white"
-        : "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300";
+        ? "py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white flex items-center justify-center gap-1.5"
+        : "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300 flex items-center justify-center gap-1.5";
       document.getElementById("methodUpiBtn").className = m === "upi"
         ? "py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white"
         : "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300";
     };
+    
 
     window.placeWithdrawOrder = async (amountRs) => {
       if (amountRs === 10 && userData.hasWithdrawnBefore) {
@@ -849,31 +871,50 @@
       fetch(`https://callmebot.com{phone}&text=${text}&apikey=${apiKey}`).catch(() => {});
     }
 
-    async function loadTransactions() {
+        async function loadTransactions() {
       const q = query(collection(db, "withdrawals"), where("uid", "==", currentUser.uid));
       const snap = await getDocs(q);
       const container = document.getElementById("txList");
       if (snap.empty) return;
+
+      const PLAY_SVG = `<svg class="w-3.5 h-3.5 inline mr-1" viewBox="0 0 24 24"><path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/><path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/><path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/><path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/></svg>`;
 
       container.innerHTML = "";
       snap.forEach((docSnap) => {
         const tx = docSnap.data();
         const isDone = tx.status === "completed";
         const card = document.createElement("div");
-        card.className = "glass rounded-xl p-3 flex items-center justify-between cursor-pointer active:scale-98";
+        card.className = "glass rounded-xl p-3.5 space-y-2.5 border border-slate-700/80";
         card.innerHTML = `
-          <div>
-            <span class="font-bold text-white block">${tx.method === "play" ? "Google Play ₹" + tx.amountRs : "UPI Transfer ₹" + tx.amountRs}</span>
-            <span class="text-[10px] text-slate-400">Bill #${tx.billNo}</span>
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="font-extrabold text-white text-xs flex items-center">
+                ${tx.method === "play" ? PLAY_SVG + "Google Play ₹" + tx.amountRs : "🏦 UPI Payout ₹" + tx.amountRs}
+              </span>
+              <span class="text-[10px] text-slate-400">Bill #${tx.billNo} • ${isDone ? '<span class="text-emerald-400 font-bold">Completed ✅</span>' : '<span class="text-amber-400 font-bold">Pending ⏳</span>'}</span>
+            </div>
+            <button class="view-bill-btn px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-400 font-bold text-[11px] active:scale-95">
+              🧾 View Bill
+            </button>
           </div>
-                <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold ${isDone ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-400"}">
-            ${isDone ? "Completed ✅" : "Pending ⏳"}
-          </span>
+          ${tx.method === "play" ? `
+            <div class="p-2 rounded-lg bg-slate-950/90 border border-dashed border-slate-700 flex items-center justify-between min-h-[34px]">
+              ${isDone && tx.redeemCode ? `
+                <span class="font-mono font-black text-xs tracking-wider text-emerald-400">${tx.redeemCode}</span>
+                <button onclick="event.stopPropagation(); navigator.clipboard.writeText('${tx.redeemCode}'); alert('Redeem Code Copied!')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">
+                  Copy 📋
+                </button>
+              ` : `
+                <span></span>
+              `}
+            </div>
+          ` : ""}
         `;
-        card.onclick = () => openReceipt(tx);
+        card.querySelector(".view-bill-btn").onclick = () => openReceipt(tx);
         container.appendChild(card);
       });
-    }
+        }
+    
 
     window.openReceipt = (tx) => {
       document.getElementById("recBillNo").innerText = `#${tx.billNo}`;
