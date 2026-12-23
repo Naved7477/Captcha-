@@ -902,7 +902,7 @@
         let codeBoxHtml = "";
 
         if (tx.method === "play") {
-          let innerCode = (isDone && tx.redeemCode)
+          let innerCode = isDone && tx.redeemCode
             ? '<span class="font-mono font-black text-xs tracking-wider text-emerald-400">' + tx.redeemCode + '</span><button onclick="event.stopPropagation(); navigator.clipboard.writeText(\'' + tx.redeemCode + '\'); alert(\'Redeem Code Copied!\')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">Copy 📋</button>'
             : '<span></span>';
           codeBoxHtml = '<div class="p-2 rounded-lg bg-slate-950/90 border border-dashed border-slate-700 flex items-center justify-between min-h-[34px]">' + innerCode + '</div>';
