@@ -741,7 +741,8 @@
         await updateDoc(referrerRef, { gems: increment(3000) });
       }
 
-      showStatus(`✅ +${rewardGems} Gems & +1 Rank Point!`, "text-emerald-400");
+      showStatus("✅ +" + rewardGems + " Gems & +1 Rank Point!", "text-emerald-400");
+      
       refreshUI();
       generateCaptcha();
     };
@@ -751,7 +752,7 @@
         if (userData.todaySkips > 0) {
           userData.todaySkips -= 1;
           await updateDoc(doc(db, "users", currentUser.uid), { todaySkips: increment(-1) });
-          showStatus(`⏭️ Free VIP Skip used (${userData.todaySkips} left)`, "text-blue-400");
+          showStatus("⏭️ Free VIP Skip used (" + userData.todaySkips + " left)", "text-blue-400");
           refreshUI();
           generateCaptcha();
         } else {
@@ -768,7 +769,7 @@
 
     function showStatus(msg, colorClass) {
       const el = document.getElementById("statusMsg");
-      el.className = `text-xs font-semibold h-4 ${colorClass}`;
+      el.className = "text-xs font-semibold h-4 " + colorClass;
       el.innerText = msg;
     }
 
@@ -778,12 +779,12 @@
 
       const wDisc = useDisc ? Math.min(50, walletRs) : 0;
       const wPay = 50 - wDisc;
-      document.getElementById("weeklyFinalPrice").innerText = wPay === 0 ? "FREE (Wallet)" : `₹${wPay}`;
+      document.getElementById("weeklyFinalPrice").innerText = wPay === 0 ? "FREE (Wallet)" : "₹" + wPay;
       document.getElementById("weeklyOldPrice").classList.toggle("hidden", wDisc === 0);
 
       const mDisc = useDisc ? Math.min(90, walletRs) : 0;
       const mPay = 90 - mDisc;
-      document.getElementById("monthlyFinalPrice").innerText = mPay === 0 ? "FREE (Wallet)" : `₹${mPay}`;
+      document.getElementById("monthlyFinalPrice").innerText = mPay === 0 ? "FREE (Wallet)" : "₹" + mPay;
       document.getElementById("monthlyOldPrice").classList.toggle("hidden", mDisc === 0);
     };
 
