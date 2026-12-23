@@ -787,8 +787,7 @@
       document.getElementById("monthlyFinalPrice").innerText = mPay === 0 ? "FREE (Wallet)" : "₹" + mPay;
       document.getElementById("monthlyOldPrice").classList.toggle("hidden", mDisc === 0);
     };
-
-    window.buyVipPlan = async (type, basePrice) => {
+        window.buyVipPlan = async (type, basePrice) => {
       const useDisc = document.getElementById("useWalletDiscount").checked;
       const walletRs = Math.floor(userData.gems / 1000);
       const discountRs = useDisc ? Math.min(basePrice, walletRs) : 0;
@@ -807,14 +806,14 @@
           vipType: type,
           vipExpiry: expiry
         });
-        alert(`🎉 ${type.toUpperCase()} VIP Activated using Wallet Balance!`);
+        alert("🎉 " + type.toUpperCase() + " VIP Activated using Wallet Balance!");
         refreshUI();
       } else {
-        alert(`Opening Razorpay Checkout for ₹${payableRs} (Wallet Discount: -₹${discountRs})...`);
+        alert("Opening Razorpay Checkout for ₹" + payableRs + " (Wallet Discount: -₹" + discountRs + ")...");
       }
     };
 
-        window.selectWithdrawMethod = (m) => {
+    window.selectWithdrawMethod = (m) => {
       selectedMethod = m;
       document.getElementById("playInfoWrap").classList.toggle("hidden", m !== "play");
       document.getElementById("upiInputWrap").classList.toggle("hidden", m !== "upi");
@@ -825,7 +824,6 @@
         ? "py-2.5 px-3 rounded-xl border-2 border-blue-500 bg-blue-500/15 text-xs font-bold text-white"
         : "py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300";
     };
-    
 
     window.placeWithdrawOrder = async (amountRs) => {
       if (amountRs === 10 && userData.hasWithdrawnBefore) {
@@ -834,7 +832,7 @@
       }
       const reqGems = amountRs * 1000;
       if (userData.gems < reqGems) {
-        alert(`Insufficient Gems! You need ${reqGems.toLocaleString()} Gems.`);
+        alert("Insufficient Gems! You need " + reqGems.toLocaleString() + " Gems.");
         return;
       }
       let upiId = "";
@@ -860,10 +858,10 @@
       await addDoc(collection(db, "withdrawals"), {
         uid: currentUser.uid,
         name: userData.name,
-        billNo,
+        billNo: billNo,
         method: selectedMethod,
-        upiId,
-        amountRs,
+        upiId: upiId,
+        amountRs: amountRs,
         isVip: vip,
         status: "pending",
         redeemCode: "",
@@ -871,7 +869,7 @@
       });
 
       sendWhatsAppAlert(userData.name, amountRs, selectedMethod, upiId, vip);
-      alert(`✅ Order #${billNo} Placed! ${vip ? "VIP Express: Under 5 Mins" : "Processing: 24–48 Hrs"}`);
+      alert("✅ Order #" + billNo + " Placed! " + (vip ? "VIP Express: Under 5 Mins" : "Processing: 24–48 Hrs"));
       refreshUI();
       loadTransactions();
     };
@@ -879,17 +877,17 @@
     function sendWhatsAppAlert(name, amt, method, upi, vip) {
       const phone = "91XXXXXXXXXX";
       const apiKey = "YOUR_CALLMEBOT_KEY";
-      const text = encodeURIComponent(`🚨 New Order!\nUser: ${name} (${vip ? "VIP ⚡" : "Free"})\nAmount: ₹${amt}\nType: ${method.toUpperCase()} ${upi}`);
-      fetch(`https://callmebot.com{phone}&text=${text}&apikey=${apiKey}`).catch(() => {});
+      const text = encodeURIComponent("🚨 New Order!\nUser: " + name + " (" + (vip ? "VIP ⚡" : "Free") + ")\nAmount: ₹" + amt + "\nType: " + method.toUpperCase() + " " + upi);
+      fetch("https://callmebot.com" + phone + "&text=" + text + "&apikey=" + apiKey).catch(() => {});
     }
 
-        async function loadTransactions() {
+    async function loadTransactions() {
       const q = query(collection(db, "withdrawals"), where("uid", "==", currentUser.uid));
       const snap = await getDocs(q);
       const container = document.getElementById("txList");
       if (snap.empty) return;
 
-      const PLAY_SVG = `<svg class="w-3.5 h-3.5 inline mr-1" viewBox="0 0 24 24"><path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/><path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/><path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/><path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/></svg>`;
+      const PLAY_SVG = '<svg class="w-3.5 h-3.5 inline mr-1" viewBox="0 0 24 24"><path fill="#4285F4" d="M3.6 2.4c-.3.3-.5.8-.5 1.4v16.4c0 .6.2 1.1.5 1.4l.1.1 9.2-9.2v-.2L3.7 2.3l-.1.1z"/><path fill="#34A853" d="M16 15.5l-3.1-3.1v-.2L16 9.1l.1.1 3.6 2.1c1 .6 1 1.5 0 2.1l-3.6 2.1-.1 0z"/><path fill="#FBBC05" d="M16.1 15.4L12.9 12.2 3.6 21.5c.3.4.9.4 1.6 0l10.9-6.1z"/><path fill="#EA4335" d="M16.1 9.2L5.2 3.1c-.7-.4-1.3-.4-1.6 0l9.3 9.3 3.2-3.2z"/></svg>';
 
       container.innerHTML = "";
       snap.forEach((docSnap) => {
@@ -897,43 +895,30 @@
         const isDone = tx.status === "completed";
         const card = document.createElement("div");
         card.className = "glass rounded-xl p-3.5 space-y-2.5 border border-slate-700/80";
-        card.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div>
-              <span class="font-extrabold text-white text-xs flex items-center">
-                ${tx.method === "play" ? PLAY_SVG + "Google Play ₹" + tx.amountRs : "🏦 UPI Payout ₹" + tx.amountRs}
-              </span>
-              <span class="text-[10px] text-slate-400">Bill #${tx.billNo} • ${isDone ? '<span class="text-emerald-400 font-bold">Completed ✅</span>' : '<span class="text-amber-400 font-bold">Pending ⏳</span>'}</span>
-            </div>
-            <button class="view-bill-btn px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-400 font-bold text-[11px] active:scale-95">
-              🧾 View Bill
-            </button>
-          </div>
-          ${tx.method === "play" ? `
-            <div class="p-2 rounded-lg bg-slate-950/90 border border-dashed border-slate-700 flex items-center justify-between min-h-[34px]">
-              ${isDone && tx.redeemCode ? `
-                <span class="font-mono font-black text-xs tracking-wider text-emerald-400">${tx.redeemCode}</span>
-                <button onclick="event.stopPropagation(); navigator.clipboard.writeText('${tx.redeemCode}'); alert('Redeem Code Copied!')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">
-                  Copy 📋
-                </button>
-              ` : `
-                <span></span>
-              `}
-            </div>
-          ` : ""}
-        `;
+
+        let titleHtml = tx.method === "play" ? (PLAY_SVG + "Google Play ₹" + tx.amountRs) : ("🏦 UPI Payout ₹" + tx.amountRs);
+        let statusHtml = isDone ? '<span class="text-emerald-400 font-bold">Completed ✅</span>' : '<span class="text-amber-400 font-bold">Pending ⏳</span>';
+        let codeBoxHtml = "";
+
+        if (tx.method === "play") {
+          let innerCode = (isDone && tx.redeemCode)
+            ? '<span class="font-mono font-black text-xs tracking-wider text-emerald-400">' + tx.redeemCode + '</span><button onclick="event.stopPropagation(); navigator.clipboard.writeText(\'' + tx.redeemCode + '\'); alert(\'Redeem Code Copied!\')" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-bold">Copy 📋</button>'
+            : '<span></span>';
+          codeBoxHtml = '<div class="p-2 rounded-lg bg-slate-950/90 border border-dashed border-slate-700 flex items-center justify-between min-h-[34px]">' + innerCode + '</div>';
+        }
+
+        card.innerHTML = '<div class="flex items-center justify-between"><div><span class="font-extrabold text-white text-xs flex items-center">' + titleHtml + '</span><span class="text-[10px] text-slate-400">Bill #' + tx.billNo + ' • ' + statusHtml + '</span></div><button class="view-bill-btn px-3 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-400 font-bold text-[11px] active:scale-95">🧾 View Bill</button></div>' + codeBoxHtml;
         card.querySelector(".view-bill-btn").onclick = () => openReceipt(tx);
         container.appendChild(card);
       });
-        }
-    
+    }
 
     window.openReceipt = (tx) => {
-      document.getElementById("recBillNo").innerText = `#${tx.billNo}`;
+      document.getElementById("recBillNo").innerText = "#" + tx.billNo;
       document.getElementById("recDate").innerText = new Date(tx.createdAt).toLocaleDateString("en-GB");
       document.getElementById("recStatus").innerText = tx.status.toUpperCase();
-      document.getElementById("recItem").innerText = tx.method === "play" ? `1x Google Play ₹${tx.amountRs}` : `1x UPI Payout`;
-      document.getElementById("recAmount").innerText = `₹${tx.amountRs}.00`;
+      document.getElementById("recItem").innerText = tx.method === "play" ? ("1x Google Play ₹" + tx.amountRs) : "1x UPI Payout";
+      document.getElementById("recAmount").innerText = "₹" + tx.amountRs + ".00";
 
       if (tx.method === "upi") {
         document.getElementById("recCodeSection").classList.add("hidden");
@@ -944,12 +929,10 @@
         document.getElementById("recCodeSection").classList.remove("hidden");
         const codeBox = document.getElementById("recCodeBox");
         if (tx.status === "completed" && tx.redeemCode) {
-          codeBox.innerHTML = `
-            <span class="font-black text-xs tracking-wider text-slate-900">${tx.redeemCode}</span>
-            <button onclick="navigator.clipboard.writeText('${tx.redeemCode}'); alert('Code Copied!')" class="px-2 py-0.5 bg-slate-900 text-white text-[10px] rounded font-bold">Copy</button>
-          `;
+          codeBox.innerHTML = '<span class="font-black text-xs tracking-wider text-slate-900">' + tx.redeemCode + '</span><button onclick="navigator.clipboard.writeText(\'' + tx.redeemCode + '\'); alert(\'Code Copied!\')" class="px-2 py-0.5 bg-slate-900 text-white text-[10px] rounded font-bold">Copy</button>';
         } else {
-          codeBox.innerHTML = ``;
+          codeBox.innerHTML = "";
+        }
       }
 
       document.getElementById("receiptModal").classList.remove("hidden");
@@ -969,7 +952,9 @@
       listEl.innerHTML = "";
       podiumEl.innerHTML = "";
 
+      let top3 = [];
       let rank = 0;
+
       snap.forEach((docSnap) => {
         const u = docSnap.data();
         if (u.isHiddenFromLeaderboard) return;
@@ -979,47 +964,43 @@
         const hasVip = u.vipType !== "none";
 
         if (u.uid === currentUser.uid) {
-          document.getElementById("myRankNumber").innerText = `#${rank}`;
-          document.getElementById("myRankName").innerText = u.name;
+          document.getElementById("myRankNumber").innerText = "#" + rank;
+          document.getElementById("myRankName").innerText = u.name + " (You)";
           document.getElementById("myRankBadge").innerHTML = badge;
-          document.getElementById("myRankPoints").innerText = `${u.points} pts`;
+          document.getElementById("myRankPoints").innerText = u.points + " pts";
           if (hasVip) {
             document.getElementById("myRankStatusHint").innerText = "VIP Active • Eligible for Weekly Prizes ✅";
           }
         }
 
         if (rank <= 3) {
-          const colors = ["border-amber-400 bg-amber-500/10", "border-slate-300 bg-slate-400/10", "border-orange-500 bg-orange-500/10"];
-          podiumEl.innerHTML += `
-            <div class="rounded-xl p-2.5 border ${colors[rank - 1]}">
-              <span class="text-xs font-black block">#${rank}</span>
-              <img src="${u.photo}" class="w-10 h-10 rounded-full mx-auto my-1 border border-slate-600" />
-              <div class="text-[11px] font-bold text-white truncate">${u.name} ${badge}</div>
-              <span class="text-[10px] text-amber-400 font-bold">${u.points} pts</span>
-            </div>
-          `;
+          top3.push({ rank, u, badge, hasVip });
         } else {
-          listEl.innerHTML += `
-            <div class="glass rounded-xl p-2.5 flex items-center justify-between text-xs">
-              <div class="flex items-center gap-2.5">
-                <span class="w-6 text-center font-bold text-slate-400">#${rank}</span>
-                <img src="${u.photo}" class="w-7 h-7 rounded-full" />
-                <span class="font-bold text-white truncate max-w-[130px]">${u.name} ${badge}</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-slate-300">${u.points} pts</span>
-                ${!hasVip && rank <= 10 ? '<span title="VIP Only Prize">🔒</span>' : ''}
-              </div>
-            </div>
-          `;
+          let lockIcon = (!hasVip && rank <= 10) ? '<span title="VIP Only Prize">🔒</span>' : '';
+                    listEl.innerHTML += '<div class="glass rounded-xl p-2.5 flex items-center justify-between text-xs"><div class="flex items-center gap-2.5"><span class="w-6 text-center font-bold text-slate-400">' + rank + '</span><img src="' + u.photo + '" class="w-7 h-7 rounded-full object-cover" /><span class="font-bold text-white truncate max-w-[130px]">' + u.name + ' ' + badge + '</span></div><div class="flex items-center gap-2"><span class="font-bold text-slate-300">' + u.points + ' pts</span>' + lockIcon + '</div></div>';
         }
+      });
+
+      const order = [top3[1], top3[0], top3[2]];
+      order.forEach((item) => {
+        if (!item) {
+          podiumEl.innerHTML += '<div></div>';
+          return;
+        }
+        const isFirst = item.rank === 1;
+        const ringColor = isFirst ? "border-amber-400" : (item.rank === 2 ? "border-slate-300" : "border-orange-500");
+        const imgSize = isFirst ? "w-16 h-16" : "w-12 h-12";
+        const badgeBg = isFirst ? "bg-amber-400 text-slate-950" : (item.rank === 2 ? "bg-slate-300 text-slate-950" : "bg-orange-500 text-white");
+        const crownHtml = isFirst ? '<span class="text-xl mb-1">👑</span>' : '';
+
+        podiumEl.innerHTML += '<div class="flex flex-col items-center ' + (isFirst ? "pb-3" : "") + '">' + crownHtml + '<div class="relative"><img src="' + item.u.photo + '" class="' + imgSize + ' rounded-full border-2 ' + ringColor + ' object-cover shadow-lg" /><span class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full ' + badgeBg + ' font-black text-[10px] flex items-center justify-center">' + item.rank + '</span></div><div class="text-xs font-extrabold text-white truncate max-w-[95px] mt-3">' + item.u.name + ' ' + item.badge + '</div><span class="text-[11px] text-amber-400 font-bold">' + item.u.points + ' pts</span></div>';
       });
     }
 
     window.switchTab = (tab) => {
       ["home", "ranks", "wallet", "profile"].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`nav-${t}`).className = t === tab
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        document.getElementById("nav-" + t).className = t === tab
           ? "flex flex-col items-center text-blue-400 font-bold text-[11px]"
           : "flex flex-col items-center text-slate-400 font-semibold text-[11px]";
       });
@@ -1044,6 +1025,3 @@
   </script>
 </body>
 </html>
-
-
-        
