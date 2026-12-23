@@ -503,7 +503,7 @@
   <!-- ================= FIREBASE & APP LOGIC ================= -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, addDoc, query, where, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // TODO: Apna Firebase Config Yahan Paste Karein
@@ -540,11 +540,18 @@
       document.getElementById("captchaInput").value = "";
     }
 
-    window.loginWithGoogle = () => {
+    window.loginWithGoogle = async () => {
   const provider = new GoogleAuthProvider();
-  signInWithRedirect(auth, provider);
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    if (err.code === "auth/popup-blocked") {
+      signInWithRedirect(auth, provider);
+    } else {
+      alert("Login Error: " + err.message);
+    }
+  }
 };
-getRedirectResult(auth).catch((err) => alert("Login Error: " + err.message));
     
 
     window.logoutUser = () => signOut(auth);
