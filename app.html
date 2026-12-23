@@ -1017,13 +1017,13 @@
       document.getElementById("rulesModal").classList.add("hidden");
       document.getElementById("rulesModal").classList.remove("flex");
     };
-    window.copyRefLink = () => {
+        window.copyRefLink = () => {
       const box = document.getElementById("refLinkBox");
       box.select();
       navigator.clipboard.writeText(box.value);
       alert("Referral Link Copied!");
-        };
+    };
+  }
   </script>
 </body>
 </html>
-
