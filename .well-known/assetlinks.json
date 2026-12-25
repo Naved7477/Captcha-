@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.captcha07.twa",
+      "sha256_cert_fingerprints": [
+        "9D:BB:C3:E3:46:B1:B5:C7:17:E5:23:26:25:50:77:45:7E:E3:E8:92:82:A7:69:25:C4:C9:0C:A4:D5:26:E4:71"
+      ]
+    }
+  }
+]
