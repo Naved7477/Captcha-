@@ -411,17 +411,13 @@
     }
 
     window.loginWithGoogle = async () => {
-      const provider = new GoogleAuthProvider();
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (err) {
-        if (err.code === "auth/popup-blocked") {
-          signInWithRedirect(auth, provider);
-        } else {
-          alert("Login Error: " + err.message);
-        }
-      }
-    };
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (err) {
+    alert("Login Error: " + err.message);
+  }
+};
+      
 
     window.logoutUser = () => signOut(auth);
 
