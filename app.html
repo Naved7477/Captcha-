@@ -410,14 +410,15 @@
       document.getElementById("captchaInput").value = "";
     }
 
-    window.loginWithGoogle = async () => {
+window.loginWithGoogle = async () => {
   const provider = new GoogleAuthProvider();
   try {
-    await signInWithRedirect(auth, provider);
+    await signInWithPopup(auth, provider);
   } catch (err) {
-    alert("Login Error: " + err.message);
+    alert("Popup Error: " + err.code + " - " + err.message);
   }
 };
+      
       
       
 
