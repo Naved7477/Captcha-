@@ -836,7 +836,7 @@
         alert("Insufficient Gems! You need " + reqGems.toLocaleString() + " Gems.");
         return;
       }
-      let upiId = "";
+            let upiId = "";
       if (selectedMethod === "upi") {
         upiId = document.getElementById("upiIdInput").value.trim();
         if (!upiId.includes("@")) {
@@ -874,7 +874,7 @@
       refreshUI();
       loadTransactions();
     };
-
+    
     function sendWhatsAppAlert(name, amt, method, upi, vip) {
       const phone = "91XXXXXXXXXX";
       const apiKey = "YOUR_CALLMEBOT_KEY";
