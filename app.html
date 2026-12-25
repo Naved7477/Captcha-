@@ -372,18 +372,20 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } from "https://gstatic.com";
-    import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, addDoc, query, where, orderBy, limit, getDocs } from "https://gstatic.com";
+    <script type="module">
+    import { initializeApp } from "https://gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "https://gstatic.com/firebase-auth.js";
+    import { getFirestore, collection, query, where, getDocs, doc, updateDoc } from "https://gstatic.com/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_https://firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_https://appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
+    // TODO: Apna Same Firebase Config Yahan Paste Karein
+  const firebaseConfig = {
+  apiKey: "AIzaSyBcdVMar8nWKWQOPeOzVTthFNPH5HgKs0o",
+  authDomain: "captcha-6d735.firebaseapp.com",
+  projectId: "captcha-6d735",
+  storageBucket: "captcha-6d735.firebasestorage.app",
+  messagingSenderId: "972714870309",
+  appId: "1:972714870309:web:ee2cbdfac403d8ddb321cc",
+  measurementId: "G-9VD8KTMKSH"
     };
 
     const app = initializeApp(firebaseConfig);
